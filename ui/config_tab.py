@@ -38,17 +38,17 @@ def create_label_with_help(self, parent, label_text, tooltip_key, row, column,
 
 def build_config_tabview(self):
     """
-    创建包含 LLM Model settings 和 Embedding settings 的选项卡。
+    创建包含 LLM 模型设置和嵌入模型设置的选项卡。
     """
     self.config_tabview = ctk.CTkTabview(self.config_frame)
     self.config_tabview.grid(row=0, column=0, sticky="we", padx=5, pady=5)
 
-    self.ai_config_tab = self.config_tabview.add("LLM Model settings")
-    self.embeddings_config_tab = self.config_tabview.add("Embedding settings")
-    self.config_choose = self.config_tabview.add("Config choose")
+    self.ai_config_tab = self.config_tabview.add("LLM 模型设置")
+    self.embeddings_config_tab = self.config_tabview.add("嵌入模型设置")
+    self.config_choose = self.config_tabview.add("配置选择")
 
     # PenBo 增加代理功能支持
-    self.proxy_setting_tab = self.config_tabview.add("Proxy setting")
+    self.proxy_setting_tab = self.config_tabview.add("代理设置")
 
 
     build_ai_config_tab(self)

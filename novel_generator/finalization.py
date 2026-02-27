@@ -7,7 +7,13 @@ import os
 import logging
 from llm_adapters import create_llm_adapter
 from embedding_adapters import create_embedding_adapter
-from prompt_definitions import summary_prompt, update_character_state_prompt
+from prompt_definitions import (
+    summary_prompt,
+    update_character_state_prompt,
+    core_writing_rules_prompt,
+    generation_engine_prompt_template,
+    auto_polish_draft_prompt_template
+)
 from novel_generator.common import invoke_with_cleaning
 from utils import read_file, clear_file_content, save_string_to_txt
 from novel_generator.vectorstore_utils import update_vector_store
@@ -18,6 +24,54 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     datefmt='%Y-%m-%d %H:%M:%S'
 )
+
+
+def getCoreWritingRules() -> str:
+    """返回章节写作的核心强化规则。"""
+    return core_writing_rules_prompt.strip()
+
+
+def useGenerationEngine(chapter_context: str) -> str:
+    """构建带有核心强化规则的章节生成提示词结构。"""
+    return generation_engine_prompt_template.format(
+        chapter_context=chapter_context.strip() if chapter_context else "（无章节上下文）",
+        core_rules=getCoreWritingRules()
+    )
+
+
+def autoPolishDraft(
+    draft_text: str,
+    chapter_context: str,
+    interface_format: str,
+    api_key: str,
+    base_url: str,
+    model_name: str,
+    temperature: float,
+    max_tokens: int,
+    timeout: int = 600
+) -> str:
+    """按影视化高冲突规则自动润色章节草稿。"""
+    if not draft_text.strip():
+        return draft_text
+
+    llm_adapter = create_llm_adapter(
+        interface_format=interface_format,
+        base_url=base_url,
+        model_name=model_name,
+        api_key=api_key,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        timeout=timeout
+    )
+    prompt = auto_polish_draft_prompt_template.format(
+        chapter_context=chapter_context.strip() if chapter_context else "（无章节上下文）",
+        core_rules=getCoreWritingRules(),
+        draft_text=draft_text
+    )
+    polished_text = invoke_with_cleaning(llm_adapter, prompt)
+    return polished_text if polished_text.strip() else draft_text
+
+
 def finalize_chapter(
     novel_number: int,
     word_number: int,
@@ -44,6 +98,23 @@ def finalize_chapter(
     if not chapter_text:
         logging.warning(f"Chapter {novel_number} is empty, cannot finalize.")
         return
+
+    chapter_context = f"第{novel_number}章，目标字数约{word_number}字。"
+    polished_chapter_text = autoPolishDraft(
+        draft_text=chapter_text,
+        chapter_context=chapter_context,
+        interface_format=interface_format,
+        api_key=api_key,
+        base_url=base_url,
+        model_name=model_name,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        timeout=timeout
+    )
+    if polished_chapter_text.strip() and polished_chapter_text != chapter_text:
+        clear_file_content(chapter_file)
+        save_string_to_txt(polished_chapter_text, chapter_file)
+    chapter_text = polished_chapter_text.strip() if polished_chapter_text else chapter_text
 
     global_summary_file = os.path.join(filepath, "global_summary.txt")
     old_global_summary = read_file(global_summary_file)
