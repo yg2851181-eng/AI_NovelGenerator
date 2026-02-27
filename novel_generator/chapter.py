@@ -15,6 +15,7 @@ from prompt_definitions import (
     knowledge_filter_prompt,
     knowledge_search_prompt
 )
+from novel_generator.finalization import useGenerationEngine
 from chapter_directory_parser import get_chapter_info_from_blueprint
 from novel_generator.common import invoke_with_cleaning
 from utils import read_file, clear_file_content, save_string_to_txt
@@ -342,7 +343,14 @@ def build_chapter_prompt(
 
     # 第一章特殊处理
     if novel_number == 1:
-        return first_chapter_draft_prompt.format(
+        generation_context = f"""
+章节标题：{chapter_title}
+章节定位：{chapter_role}
+核心作用：{chapter_purpose}
+章节简述：{chapter_summary}
+用户指导：{user_guidance if user_guidance else "无特殊指导"}
+"""
+        first_prompt = first_chapter_draft_prompt.format(
             novel_number=novel_number,
             word_number=word_number,
             chapter_title=chapter_title,
@@ -359,6 +367,7 @@ def build_chapter_prompt(
             user_guidance=user_guidance,
             novel_setting=novel_architecture_text
         )
+        return f"{useGenerationEngine(generation_context)}\n\n{first_prompt}"
 
     # 获取前文内容和摘要
     recent_texts = get_last_n_chapters_text(chapters_dir, novel_number, n=3)
@@ -486,8 +495,16 @@ def build_chapter_prompt(
         logging.error(f"知识处理流程异常：{str(e)}")
         filtered_context = "（知识库处理失败）"
 
+    generation_context = f"""
+章节标题：{chapter_title}
+章节定位：{chapter_role}
+核心作用：{chapter_purpose}
+章节简述：{chapter_summary}
+用户指导：{user_guidance if user_guidance else "无特殊指导"}
+"""
+
     # 返回最终提示词
-    return next_chapter_draft_prompt.format(
+    base_prompt = next_chapter_draft_prompt.format(
         user_guidance=user_guidance if user_guidance else "无特殊指导",
         global_summary=global_summary_text,
         previous_chapter_excerpt=previous_excerpt,
@@ -516,6 +533,7 @@ def build_chapter_prompt(
         next_chapter_summary=next_chapter_summary,
         filtered_context=filtered_context
     )
+    return f"{useGenerationEngine(generation_context)}\n\n{base_prompt}"
 
 def generate_chapter_draft(
     api_key: str,

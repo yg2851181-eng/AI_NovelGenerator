@@ -8,6 +8,13 @@ from .chapter import (
     build_chapter_prompt,
     generate_chapter_draft
 )
-from .finalization import finalize_chapter, enrich_chapter_text
+from .finalization import (
+    finalize_chapter,
+    enrich_chapter_text,
+    autoPolishDraft,
+    getCoreWritingRules,
+    useGenerationEngine
+)
 from .knowledge import import_knowledge_file
 from .vectorstore_utils import clear_vector_store
+from .novel_logic import NovelLogicController, NovelState

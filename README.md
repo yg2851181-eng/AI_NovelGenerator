@@ -68,6 +68,24 @@
      python main.py
      ```
 
+
+
+### Windows 一键初始化（推荐新手）
+
+项目根目录已提供 `windows_init.bat`，双击即可自动完成：
+
+1. 检查 Python 环境（3.9+）  
+2. 创建虚拟环境 `.venv`  
+3. 安装依赖（`requirements.txt`）  
+4. 启动 `main.py`  
+
+也可在 PowerShell / CMD 手动执行：
+
+```bat
+windows_init.bat
+```
+
+> 若依赖安装失败，可按下方说明安装 Visual Studio Build Tools（勾选 C++ 桌面开发）后重试。
 >如果缺失部分依赖，后续**手动执行**
 >```bash
 >pip install XXX
