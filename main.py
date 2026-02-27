@@ -1,4 +1,5 @@
 # main.py
+# test commit
 # -*- coding: utf-8 -*-
 import customtkinter as ctk
 from ui import NovelGeneratorGUI
